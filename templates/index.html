@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analyseur de Contrats d'Assurance - RAG</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+        
+        .content {
+            padding: 40px;
+        }
+        
+        .section {
+            margin-bottom: 30px;
+        }
+        
+        .section h2 {
+            font-size: 18px;
+            color: #333;
+            margin-bottom: 15px;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+        
+        .upload-area {
+            border: 2px dashed #667eea;
+            border-radius: 8px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: #f8f9ff;
+        }
+        
+        .upload-area:hover {
+            border-color: #764ba2;
+            background: #f0f1ff;
+        }
+        
+        .upload-area.active {
+            border-color: #28a745;
+            background: #f1f9f1;
+        }
+        
+        #fileInput {
+            display: none;
+        }
+        
+        .file-name {
+            margin-top: 15px;
+            font-size: 14px;
+            color: #28a745;
+            font-weight: bold;
+        }
+        
+        .button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            transition: all 0.3s;
+            margin-top: 15px;
+        }
+        
+        .button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        input[type="text"] {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+        
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 5px rgba(102, 126, 234, 0.3);
+        }
+        
+        .response-box {
+            background: #f8f9fa;
+            border-left: 4px solid #667eea;
+            padding: 20px;
+            border-radius: 5px;
+            line-height: 1.6;
+            color: #333;
+            display: none;
+        }
+        
+        .response-box.active {
+            display: block;
+        }
+        
+        .response-box h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 16px;
+        }
+        
+        .response-section {
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        .response-section:last-child {
+            border-bottom: none;
+        }
+        
+        .response-title {
+            font-weight: bold;
+            color: #764ba2;
+            margin-bottom: 8px;
+        }
+        
+        .status {
+            padding: 12px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            display: none;
+            font-size: 14px;
+        }
+        
+        .status.active {
+            display: block;
+        }
+        
+        .status.loading {
+            background: #e7f3ff;
+            color: #0c5aa0;
+            border-left: 4px solid #0c5aa0;
+        }
+        
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border-left: 4px solid #28a745;
+        }
+        
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border-left: 4px solid #f5c6cb;
+        }
+        
+        .info-box {
+            background: #e7f3ff;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            font-size: 14px;
+            color: #0c5aa0;
+        }
+        
+        .disabled-section {
+            opacity: 0.5;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📋 Analyseur de Contrats d'Assurance</h1>
+            <p>Analyse intelligente avec RAG - Recherche Augmentée par Récupération</p>
+        </div>
+        
+        <div class="content">
+            <!-- SECTION UPLOAD -->
+            <div class="section">
+                <h2>📁 1. Téléchargez votre contrat</h2>
+                <div class="upload-area" id="uploadArea">
+                    <p style="font-size: 14px; color: #666;">
+                        📄 Cliquez ou déposez votre fichier PDF ici
+                    </p>
+                    <input type="file" id="fileInput" accept=".pdf">
+                    <div class="file-name" id="fileName"></div>
+                </div>
+                <button class="button" id="uploadBtn" disabled>Télécharger et Analyser</button>
+                <div class="status" id="uploadStatus"></div>
+            </div>
+            
+            <!-- SECTION QUESTION -->
+            <div class="section" id="questionSection" style="opacity: 0.5; pointer-events: none;">
+                <h2>❓ 2. Posez votre question</h2>
+                <div class="info-box">
+                    Téléchargez d'abord un contrat pour poser des questions
+                </div>
+                <div class="input-group">
+                    <input type="text" id="question" placeholder="Ex: Quelles sont les garanties couvrant les dégâts d'eau?">
+                    <button class="button" id="askBtn" disabled>Analyser</button>
+                </div>
+                <div class="status" id="askStatus"></div>
+            </div>
+            
+            <!-- SECTION RÉPONSE -->
+            <div class="section">
+                <h2>✅ Réponse</h2>
+                <div class="response-box" id="responseBox">
+                    <div id="responseContent"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const fileName = document.getElementById('fileName');
+        const uploadBtn = document.getElementById('uploadBtn');
+        const questionSection = document.getElementById('questionSection');
+        const question = document.getElementById('question');
+        const askBtn = document.getElementById('askBtn');
+        const uploadStatus = document.getElementById('uploadStatus');
+        const askStatus = document.getElementById('askStatus');
+        const responseBox = document.getElementById('responseBox');
+        const responseContent = document.getElementById('responseContent');
+        
+        let fileUploaded = false;
+        
+        // Gestion upload
+        uploadArea.addEventListener('click', () => fileInput.click());
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('active');
+        });
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('active');
+        });
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('active');
+            if (e.dataTransfer.files.length > 0) {
+                fileInput.files = e.dataTransfer.files;
+                handleFileSelect();
+            }
+        });
+        
+        fileInput.addEventListener('change', handleFileSelect);
+        
+        function handleFileSelect() {
+            if (fileInput.files.length > 0) {
+                const file = fileInput.files[0];
+                if (file.type === 'application/pdf') {
+                    fileName.textContent = '✓ Fichier sélectionné: ' + file.name;
+                    uploadBtn.disabled = false;
+                } else {
+                    fileName.textContent = '✗ Veuillez sélectionner un fichier PDF';
+                    uploadBtn.disabled = true;
+                }
+            }
+        }
+        
+        uploadBtn.addEventListener('click', async () => {
+            if (fileInput.files.length === 0) {
+                showStatus('uploadStatus', '✗ Veuillez sélectionner un fichier', 'error');
+                return;
+            }
+            
+            const file = fileInput.files[0];
+            
+            // Vérifications préalables
+            if (file.size === 0) {
+                showStatus('uploadStatus', '✗ Le fichier est vide', 'error');
+                return;
+            }
+            
+            if (!file.name.endsWith('.pdf')) {
+                showStatus('uploadStatus', '✗ Seuls les fichiers PDF sont acceptés', 'error');
+                return;
+            }
+            
+            console.log(`[UPLOAD] Fichier sélectionné: ${file.name} (${file.size} bytes, type: ${file.type})`);
+            
+            const formData = new FormData();
+            formData.append('file', file);
+            
+            console.log(`[UPLOAD] FormData créé avec clé 'file'`);
+            console.log(`[UPLOAD] Envoi vers /upload...`);
+            
+            showStatus('uploadStatus', 'Traitement du fichier (⏳ 5-10 secondes)...', 'loading');
+            uploadBtn.disabled = true;
+            
+            try {
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                    // NE PAS ajouter Content-Type - le navigateur le fera automatiquement
+                });
+                
+                console.log(`[UPLOAD] Réponse reçue: ${response.status} ${response.statusText}`);
+                
+                // Vérifier si la réponse est valide
+                const contentType = response.headers.get('content-type');
+                console.log(`[UPLOAD] Content-Type: ${contentType}`);
+                
+                let data;
+                
+                if (contentType && contentType.includes('application/json')) {
+                    data = await response.json();
+                    console.log(`[UPLOAD] JSON parsed:`, data);
+                } else {
+                    const text = await response.text();
+                    console.error('[UPLOAD] Réponse non-JSON:', text);
+                    throw new Error('Le serveur a retourné une réponse invalide (non-JSON)');
+                }
+                
+                if (response.ok) {
+                    fileUploaded = true;
+                    showStatus('uploadStatus', 
+                        `✓ Contrat analysé avec succès!\n📊 ${data.chunks_count} clauses détectées`, 
+                        'success'
+                    );
+                    
+                    // Activer section question
+                    questionSection.style.opacity = '1';
+                    questionSection.style.pointerEvents = 'auto';
+                    askBtn.disabled = false;
+                } else {
+                    const errorMsg = data.detail || data.error || 'Erreur inconnue';
+                    console.error(`[UPLOAD ERROR] ${response.status}: ${errorMsg}`);
+                    showStatus('uploadStatus', '✗ Erreur: ' + errorMsg, 'error');
+                }
+            } catch (error) {
+                console.error('[UPLOAD FETCH ERROR]', error);
+                showStatus('uploadStatus', '✗ Erreur réseau: ' + error.message, 'error');
+            } finally {
+                uploadBtn.disabled = false;
+            }
+        });
+        
+        askBtn.addEventListener('click', async () => {
+            if (!question.value.trim()) {
+                showStatus('askStatus', '✗ Veuillez poser une question', 'error');
+                return;
+            }
+            
+            showStatus('askStatus', 'Analyse en cours (⏳ 2-3 secondes)...', 'loading');
+            askBtn.disabled = true;
+            
+            try {
+                const response = await fetch('/ask', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        question: question.value
+                    })
+                });
+                
+                const contentType = response.headers.get('content-type');
+                let data;
+                
+                if (contentType && contentType.includes('application/json')) {
+                    data = await response.json();
+                } else {
+                    const text = await response.text();
+                    console.error('Réponse non-JSON:', text);
+                    throw new Error('Le serveur a retourné une réponse invalide');
+                }
+                
+                if (response.ok) {
+                    showStatus('askStatus', '', '');
+                    displayResponse(data);
+                } else {
+                    // FastAPI renvoie "detail" pas "error"
+                    const errorMsg = data.detail || data.error || 'Erreur inconnue';
+                    showStatus('askStatus', '✗ Erreur: ' + errorMsg, 'error');
+                }
+            } catch (error) {
+                console.error('Erreur ask:', error);
+                showStatus('askStatus', '✗ Erreur: ' + error.message, 'error');
+            } finally {
+                askBtn.disabled = false;
+            }
+        });
+        
+        function showStatus(elementId, message, type) {
+            const element = document.getElementById(elementId);
+            element.textContent = message;
+            element.className = 'status';
+            if (message) {
+                element.classList.add('active', type);
+            }
+        }
+        
+        function displayResponse(data) {
+            responseContent.innerHTML = `
+                <div class="response-section">
+                    <div class="response-title">📌 RÉPONSE:</div>
+                    <p>${escapeHtml(data.answer || 'Pas de réponse disponible')}</p>
+                </div>
+                <div class="response-section">
+                    <div class="response-title">📋 CONTEXTE PERTINENT:</div>
+                    <p>${escapeHtml(data.context || 'Aucun contexte trouvé')}</p>
+                </div>
+            `;
+            responseBox.classList.add('active');
+        }
+        
+        function escapeHtml(text) {
+            const map = {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;'
+            };
+            return text.replace(/[&<>"']/g, m => map[m]);
+        }
+    </script>
+</body>
+</html>
